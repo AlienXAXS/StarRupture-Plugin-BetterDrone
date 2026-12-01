@@ -1,1 +1,2 @@
 - Version map: now gets its game data from the version object map (version map), so it keeps working after a game update. If an update moves something, only that feature turns off until the version map is updated.
+- Needs Mod Loader 1.23.0 or newer
