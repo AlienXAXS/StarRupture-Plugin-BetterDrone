@@ -1,3 +1,1 @@
-- BetterDrone now reads its game values from the loader's version object map (the version map), so it follows game updates through the loader and runs on every current game build. A feature whose entry is missing for your game version stays off and the game's own behaviour is kept
-- Needs ModLoader 1.23.0 or newer
-- You can now install and update it from the ModLoader's Browse list.
+- Version map: now gets its game data from the version object map (version map), so it keeps working after a game update. If an update moves something, only that feature turns off until the version map is updated.
