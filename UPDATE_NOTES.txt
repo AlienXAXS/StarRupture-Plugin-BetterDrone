@@ -1,2 +1,2 @@
-- Version map: now gets its game data from the version object map (version map), so it keeps working after a game update. If an update moves something, only what needs it turns off until the version map is updated, and ModLoader.log says what.
+- Version map: now gets its game data from the version object map (version map), so it keeps working after a game update. If an update moves something, most features turn off alone until the version map is updated, and ModLoader.log says what. Only if it moves the drone, the pilot's status or the player controller does the whole plugin stay off.
 - Needs Mod Loader 1.23.0 or newer

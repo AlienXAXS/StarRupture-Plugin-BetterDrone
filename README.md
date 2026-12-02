@@ -184,7 +184,7 @@ You can install and update BetterDrone from the mod loader's Browse list. To ins
 
 ## Game updates
 
-BetterDrone reads its game values from the loader's version object map (the version map), so it follows game updates through the loader and runs on every current game build. A feature whose entry is missing for your game version stays off and the game's own behaviour is kept.
+BetterDrone reads its game values from the loader's version object map (the version map), so it follows game updates through the loader and runs on every current game build. When an entry is missing for your game version, most features turn off alone and the game's own behaviour is kept. The exception is the few entries BetterDrone cannot work without (the drone, the pilot's status and the player controller): if one of those is missing, the whole plugin stays off.
 
 ---
 
