@@ -417,8 +417,8 @@ static void AddPauseMenuRow()
 
 void InitDroneUI(IPluginSelf* self)
 {
-    s_self = self;
     if (!self || !self->hooks || !self->hooks->UI) return;
+    s_self = self;
 
     char presetsPath[MAX_PATH] = {};
     GetPresetsFilePath(presetsPath, sizeof(presetsPath));
@@ -450,6 +450,7 @@ void ShutdownDroneUI(IPluginSelf*)
     {
         if (s_self->hooks->GameMenu)
             s_self->hooks->GameMenu->RemoveAllEntries(s_self);
+        s_pauseRow = {};
 
         if (s_self->hooks->Input)
         {
