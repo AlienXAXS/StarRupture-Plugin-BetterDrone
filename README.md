@@ -178,7 +178,7 @@ You can install and update BetterDrone from the mod loader's Browse list. To ins
 
 3. After the first launch, set your values in the BetterDrone panel, or edit the INI files above.
 
-> **Requires [ModLoader 1.23.0 or newer](https://github.com/AlienXAXS/StarRupture-ModLoader)** to be installed first. The hotbar parts (the number keys and the wheel picking hotbar items, and the Ctrl+wheel hotbar page) need game Update 3 or newer and do nothing on older game versions.
+> **Requires [ModLoader 1.23.0 or newer](https://github.com/StarRupture-ModLoader/StarRupture-ModLoader)** to be installed first. The hotbar parts (the number keys and the wheel picking hotbar items, and the Ctrl+wheel hotbar page) need game Update 3 or newer and do nothing on older game versions.
 
 ---
 
@@ -190,7 +190,7 @@ BetterDrone reads its game values from the loader's version object map (the vers
 
 ## Troubleshooting
 
-Found a bug? [Report it on GitHub](https://github.com/AlienXAXS/StarRupture-Plugin-BetterDrone/issues) and attach your `ModLoader.log` (in `<game>\StarRupture\Binaries\Win64\ModLoader\Logs\`).
+Found a bug? [Report it on GitHub](https://github.com/StarRupture-ModLoader/StarRupture-Plugin-BetterDrone/issues) and attach your `ModLoader.log` (in `<game>\StarRupture\Binaries\Win64\ModLoader\Logs\`).
 
 | Problem | Solution |
 |---|---|
@@ -207,8 +207,8 @@ Requires Visual Studio 2022.
 Put the plugin next to `StarRupture-Plugin-SDK` and clone both with `--recursive`, so the game SDK submodules come along:
 
 ```
-git clone --recursive https://github.com/AlienXAXS/StarRupture-Plugin-SDK.git
-git clone --recursive https://github.com/AlienXAXS/StarRupture-Plugin-BetterDrone.git
+git clone --recursive https://github.com/StarRupture-ModLoader/StarRupture-Plugin-SDK.git
+git clone --recursive https://github.com/StarRupture-ModLoader/StarRupture-Plugin-BetterDrone.git
 ```
 
 ```
