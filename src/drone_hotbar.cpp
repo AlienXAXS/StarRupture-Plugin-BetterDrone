@@ -478,7 +478,7 @@ namespace
 
     void OnTick(float deltaTime)
     {
-        // What the host allows now, of what was hooked up at start. The
+        // What the host allows now; everything is hooked up at start. The
         // callbacks never ask the host: they read the g_can* answers below, so
         // a section turned off here leaves the wheel and the keys to the game
         // from the next tick, and what was queued is dropped.
@@ -649,10 +649,12 @@ bool InitDroneHotbar(IPluginSelf* self)
         input->RegisterKeybind(static_cast<EModKey>(key), EModKeyEvent::Pressed, OnDigitKey);
     self->hooks->Engine->RegisterOnTick(OnTick);
 
-    LOG_INFO("DroneHotbar: Ctrl + mouse wheel switches the hotbar page in drone mode");
-    LOG_INFO("DroneHotbar: the number keys pick a building from the hotbar in drone mode, and the mouse wheel "
-             "does too when its option is on; on foot (each one an option) the number keys pick a slot in "
-             "delete mode and the wheel steps through the building and weapon slots");
+    if (DroneFields::Features::HotbarPage.On())
+        LOG_INFO("DroneHotbar: Ctrl + mouse wheel switches the hotbar page in drone mode");
+    if (DroneFields::Features::HotbarSelect.On())
+        LOG_INFO("DroneHotbar: the number keys pick a building from the hotbar in drone mode, and the mouse wheel "
+                 "does too when its option is on; on foot (each one an option) the number keys pick a slot in "
+                 "delete mode and the wheel steps through the building and weapon slots");
     return true;
 }
 

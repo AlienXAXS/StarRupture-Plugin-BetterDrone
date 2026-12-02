@@ -1168,7 +1168,7 @@ void InitDroneLaser(IPluginSelf* self)
 
     if (!g_addrMineActor || !g_addrMineIsm)
         LOG_WARN("DroneLaser: the game's mining requests were not found -- the mining laser is off");
-    else
+    else if (DroneFields::Features::MiningLaser.On())
         LOG_INFO("DroneLaser: mining laser on '%s' while the drone is out", keyName);
 
     if (!g_addrGetAmountCanAdd)
