@@ -456,7 +456,8 @@ namespace
 
     void OnCentreKey(EModKey, EModKeyEvent)
     {
-        g_centrePress.store(true, std::memory_order_relaxed);
+        if (DroneFields::Features::MapFollow.On())
+            g_centrePress.store(true, std::memory_order_relaxed);
     }
 
     struct MatrixRead
