@@ -111,9 +111,9 @@ The game loads the world around the view, and in the drone the view is the drone
 
 Cost: memory and some actor ticks for that area, about what standing there costs. It adds no GPU time, since that area is beyond the drone's view. Turn it off with `Keep Area Around Body Loaded` if you would rather not pay for it.
 
-### System voice from the drone <sup>[✦](#msantoro12)</sup>
+### Hear from your body in the drone <sup>[✦](#msantoro12)</sup>
 
-The game's system voice (rupture warnings and the other spoken lines) plays from your parked character, so it fades out as the drone flies away. While the drone is out, BetterDrone turns off the distance falloff on the attenuation settings the game plays those lines with, so they stay audible far from your body, and puts them back when the drone is recalled. The game has one such setting for first person and one for third person, and other players' characters may share the third-person one. So when other players are in the game, BetterDrone leaves that one alone, and the voice may still fade when the drone is far out. No setting.
+While the drone is out, you hear from where your character stands, not from the drone: rupture warnings, the system voice and the sounds of your base. The sounds around the drone, its own hum and mining laser included, go quiet as it flies away. You get the normal hearing back when the drone is recalled. In multiplayer it changes only what you hear. On by default; turn off `Hear From Your Body In Drone Mode` to hear from the drone as the stock game does.
 
 ### Wave shelter <sup>[✦](#msantoro12)</sup>
 
@@ -130,6 +130,7 @@ Config is stored in `Plugins\config\BetterDrone.ini` and is generated on first l
 | Section | Key | Default | Description |
 |---|---|---|---|
 | `[Drone]` | `Always Allow Drone` | `false` | Drone allowed where blocked |
+| `[Drone]` | `Hear From Your Body In Drone Mode` | `true` | Hear from your character instead of the drone while the drone is out |
 | `[Drone]` | `Keep Area Around Body Loaded` | `true` | Keeps the ground around your parked character loaded while the drone is out |
 | `[Drone]` | `Body Area Radius` | `40` | Metres kept loaded (20 to 200); 40 is the stock drone range |
 | `[Interaction]` | `Interact In Drone Mode` | `true` | Interact from the drone |

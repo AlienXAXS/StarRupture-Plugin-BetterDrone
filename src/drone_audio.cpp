@@ -183,109 +183,12 @@ namespace DroneAudio
                 g_vol[v].store(DroneConfig::Config::ReadPanel(DroneConfig::AudioVolumeId(v)), std::memory_order_relaxed);
         }
 
-        // The system voice is a sound on the parked body, attenuated by its
-        // distance to the listener, which is the drone camera. Each line
-        // reads the character's attenuation asset when it starts, so the
-        // distance falloff, the panning and the occlusion check against the
-        // terrain in between are switched off on the asset itself while the
-        // drone is out, and put back afterwards. The component that plays a
-        // line cannot be moved instead: a line starting beyond the falloff
-        // range is dropped before the next tick could move it.
-        //
-        // The third-person asset may also serve the other players' characters,
-        // so it is only changed while nobody else is in the session.
-        struct AttenuationBits
-        {
-            bool attenuate;
-            bool spatialize;
-            bool lowPass;
-            bool occlusion;
-        };
-
-        AttenuationBits ReadBits(const SDK::FSoundAttenuationSettings& settings)
-        {
-            return { settings.bAttenuate != 0, settings.bSpatialize != 0,
-                     settings.bAttenuateWithLPF != 0, settings.bEnableOcclusion != 0 };
-        }
-
-        void WriteBits(SDK::FSoundAttenuationSettings& settings, const AttenuationBits& bits)
-        {
-            settings.bAttenuate        = bits.attenuate;
-            settings.bSpatialize       = bits.spatialize;
-            settings.bAttenuateWithLPF = bits.lowPass;
-            settings.bEnableOcclusion  = bits.occlusion;
-        }
-
-        struct SavedAttenuation
-        {
-            ObjectRef<SDK::USoundAttenuation> asset;
-            AttenuationBits original;
-        };
-        std::vector<SavedAttenuation> g_savedAttenuation;
-
-        std::vector<SavedAttenuation>::iterator FindSaved(SDK::USoundAttenuation* asset)
-        {
-            auto it = g_savedAttenuation.begin();
-            while (it != g_savedAttenuation.end() && it->asset.Get() != asset)
-                ++it;
-            return it;
-        }
-
-        bool SameBits(const AttenuationBits& a, const AttenuationBits& b)
-        {
-            return a.attenuate == b.attenuate && a.spatialize == b.spatialize &&
-                   a.lowPass == b.lowPass && a.occlusion == b.occlusion;
-        }
-
-        void RemoveFalloff(SDK::USoundAttenuation* asset)
-        {
-            if (!asset) return;
-
-            if (FindSaved(asset) == g_savedAttenuation.end())
-            {
-                g_savedAttenuation.push_back({ ObjectRef<SDK::USoundAttenuation>(asset), ReadBits(asset->Attenuation) });
-                LOG_INFO("DroneAudio: the system voice plays without distance falloff while the drone is out");
-            }
-
-            const AttenuationBits off{ false, false, false, false };
-            if (!SameBits(ReadBits(asset->Attenuation), off))
-                WriteBits(asset->Attenuation, off);
-        }
-
-        // Puts one asset back, if it was changed.
-        void RestoreFalloff(SDK::USoundAttenuation* asset)
-        {
-            if (!asset) return;
-
-            auto it = FindSaved(asset);
-            if (it == g_savedAttenuation.end())
-                return;
-
-            WriteBits(asset->Attenuation, it->original);
-            g_savedAttenuation.erase(it);
-            LOG_INFO("DroneAudio: the system voice keeps the game's own falloff on an asset shared with other players");
-        }
-
-        void RestoreAllFalloff()
-        {
-            for (const SavedAttenuation& saved : g_savedAttenuation)
-            {
-                if (SDK::USoundAttenuation* asset = saved.asset.Get())
-                    WriteBits(asset->Attenuation, saved.original);
-            }
-            if (!g_savedAttenuation.empty())
-                LOG_INFO("DroneAudio: the system voice plays with the game's own falloff again");
-            g_savedAttenuation.clear();
-        }
-
-        // True unless the local player is the only one in the session. A missing
-        // game state or an empty player list (the world is being torn down)
-        // counts as others being present.
-        bool OthersInSession()
-        {
-            SDK::UWorld* world = PluginSdkRuntime::GetWorld();
-            return !world || !world->GameState || world->GameState->PlayerArray.Num() != 1;
-        }
+        // The listener override this file set, so it is cleared once and only
+        // on the controller that still carries it. Game thread only.
+        std::atomic<bool> g_earsEnabled{ true };
+        ObjectRef<SDK::APlayerController> g_earsController;
+        ObjectRef<SDK::USceneComponent>   g_earsRoot;
+        bool g_earsSet = false;
     }
 
     void Initialize()
@@ -305,6 +208,7 @@ namespace DroneAudio
 
     void OnWorldEnd()
     {
+        ReleaseBodyEars();
         DropCaches();
     }
 
@@ -391,40 +295,62 @@ namespace DroneAudio
         }
     }
 
-    void TickAnnouncer()
+    void SetBodyEarsEnabled(bool enabled)
     {
-        SDK::ACrCharacterPlayerBase* character = LocalPlayerCharacter();
-        if (!character || DroneFields::Dead(character) || !DroneFields::InDrone(character))
-        {
-            RestoreAllFalloff();
+        g_earsEnabled.store(enabled, std::memory_order_relaxed);
+    }
+
+    // The engine keeps only a weak pointer to the component. If that dies
+    // with the override still on, the zero offset is used as a world
+    // position, so the override is always cleared explicitly.
+    void ReleaseBodyEars()
+    {
+        if (!g_earsSet)
             return;
+
+        // A controller that is gone took its override with it.
+        if (SDK::APlayerController* controller = g_earsController.Get())
+            controller->ClearAudioListenerOverride();
+        LOG_INFO("DroneAudio: you hear from the game's own listener again");
+
+        g_earsController.Reset();
+        g_earsRoot.Reset();
+        g_earsSet = false;
+    }
+
+    void TickBodyEars()
+    {
+        SDK::APlayerController* controller = LocalPlayerController();
+        SDK::ACrCharacterPlayerBase* character = LocalPlayerCharacter();
+        SDK::USceneComponent* root = nullptr;
+        if (g_earsEnabled.load(std::memory_order_relaxed) && controller && character &&
+            !DroneFields::Dead(character) && DroneFields::InDrone(character))
+        {
+            root = character->K2_GetRootComponent();
         }
 
-        SDK::USoundAttenuation* fpp = DroneFields::ValueOr(DroneFields::AttenuationFPP, character);
-        SDK::USoundAttenuation* tpp = DroneFields::ValueOr(DroneFields::AttenuationTPP, character);
+        if (g_earsSet && (!root || g_earsController.Get() != controller || g_earsRoot.Get() != root))
+            ReleaseBodyEars();
 
-        // One asset under both names counts as the shared one.
-        if (fpp != tpp)
-            RemoveFalloff(fpp);
+        if (!root || g_earsSet)
+            return;
 
-        if (OthersInSession())
-            RestoreFalloff(tpp);
-        else
-            RemoveFalloff(tpp);
+        controller->SetAudioListenerOverride(root, SDK::FVector{}, SDK::FRotator{});
+        g_earsController.Set(controller);
+        g_earsRoot.Set(root);
+        g_earsSet = true;
+        LOG_INFO("DroneAudio: you hear from your body while the drone is out");
     }
 
-    void RestoreAnnouncer()
-    {
-        RestoreAllFalloff();
-    }
-
-    void ShutdownAnnouncer()
+    void ShutdownBodyEars()
     {
         if (OnGameThread())
-            RestoreAllFalloff();
-        else if (!g_savedAttenuation.empty())
-            LOG_WARN("DroneAudio: shut down off the game thread with the system voice falloff off; it stays off until the game restarts");
+            ReleaseBodyEars();
+        else if (g_earsSet)
+            LOG_WARN("DroneAudio: shut down off the game thread while you hear from your body; that stays until you leave the world");
 
-        g_savedAttenuation.clear();
+        g_earsController.Reset();
+        g_earsRoot.Reset();
+        g_earsSet = false;
     }
 }

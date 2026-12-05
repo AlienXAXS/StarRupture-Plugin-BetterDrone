@@ -76,10 +76,6 @@ namespace DroneFields
 	inline auto RotationSound               = DRONE_FIELD(ACrCharacterDroneBase, RotationSound);
 	inline auto StateAudioComponents        = DRONE_FIELD(ACrBuildingActorBase, StateAudioComponents);
 
-	// The attenuation the player character plays its system voice with.
-	inline auto AttenuationFPP = DRONE_FIELD(ACrCharacterPlayerBase, AttenuationFPP);
-	inline auto AttenuationTPP = DRONE_FIELD(ACrCharacterPlayerBase, AttenuationTPP);
-
 	// The player controller. PlayerControlState has no member in the Game-SDK
 	// (it sits in padding), so it is a native field: the loader's row for the
 	// running build, or none and the plugin is refused.
@@ -268,7 +264,6 @@ namespace DroneFields
 			BuildingDrone, Status, DroneCamera, DroneCameraColl, IsDead, GemAttributes, MiningComponent,
 			WeaponSystem, WeaponAttributes, AbilitySystem,
 			DroneOwnCamera, SphereComponent, PlacementDeveloperSettings, IdleSound, MovementSound, RotationSound, StateAudioComponents,
-			AttenuationFPP, AttenuationTPP,
 			CrChar, CurrentInteractableActor, PlayerControlState, BuildingMenuPlayer, ControllerBuilding, HelperActor,
 			ComponentToWorld, TransformTranslation,
 			SpeedPerSec, MaxRadius, WarningRadius, MaxHeight, WarningHeight, SphereRadius,
@@ -439,9 +434,10 @@ namespace DroneFields
 			PluginMap::KeysOf(IdleSound, MovementSound, RotationSound, StateAudioComponents),
 			{} };
 
-		inline PluginMap::Feature Announcer{ "announcer-audio", "System voice heard while the drone is out",
-			PluginMap::KeysOf(AttenuationFPP, AttenuationTPP),
-			{} };
+		// The id is the one hosts already know for hearing the body from the drone.
+		inline PluginMap::Feature BodyEars{ "announcer-audio", "Hear from your body while the drone is out",
+			PluginMap::KeysOf(Status, IsDead),
+			{ "Drone.Hear From Your Body In Drone Mode" } };
 
 		// The floor guard holds the body while the drone is out, and the body
 		// anchor keeps the area around it loaded. The camera is the floor
@@ -454,7 +450,7 @@ namespace DroneFields
 		inline bool Declare(IPluginSelf* self, IPluginHookScanner* scanner)
 		{
 			return PluginMap::DeclareFeatures(scanner, self, MiningLaser, MapReveal, MapMarker, MapFollow, Limits, SprintKey,
-				Announcer,
+				BodyEars,
 				AlwaysAllow, WaveShelter, Interaction, HoldTakeAll, HotbarPage, HotbarSelect, MapOpen, BuildMenu, PlacementCancel, EscPause, Speedometer, SpeedometerHeight, Audio, BodyArea);
 		}
 	}

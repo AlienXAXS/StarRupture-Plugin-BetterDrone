@@ -32,7 +32,7 @@ static bool s_limitsApplied = false;
 // Whether each section was on at the last tick, for the sections whose off
 // state has to put something back. Only the latch moves when a section comes
 // back on: its own tick applies its values again.
-static bool s_wasOnAudio = true, s_wasOnAnnouncer = true, s_wasOnLaser = true, s_wasOnMapMarker = true;
+static bool s_wasOnAudio = true, s_wasOnBodyEars = true, s_wasOnLaser = true, s_wasOnMapMarker = true;
 static bool s_wasOnMapFollow = true, s_wasOnSpeedometer = true;
 
 static bool s_wasOnBodyArea = true;
@@ -112,15 +112,15 @@ static void OnEngineTick(float deltaSeconds)
         TickDroneBodyAnchor();
     }
     FollowOff(DroneFields::Features::Audio.On(), s_wasOnAudio, DroneAudio::ResetVolumes);
-    FollowOff(DroneFields::Features::Announcer.On(), s_wasOnAnnouncer, DroneAudio::RestoreAnnouncer);
+    FollowOff(DroneFields::Features::BodyEars.On(), s_wasOnBodyEars, DroneAudio::ReleaseBodyEars);
     FollowOff(DroneFields::Features::MiningLaser.On(), s_wasOnLaser, StopDroneLaser);
     FollowOff(DroneFields::Features::MapMarker.On(), s_wasOnMapMarker, HideDroneMapMarker);
     FollowOff(DroneFields::Features::MapFollow.On(), s_wasOnMapFollow, StopDroneMapFollow);
     FollowOff(DroneFields::Features::Speedometer.On(), s_wasOnSpeedometer, HideDroneSpeedometer);
     if (DroneFields::Features::Audio.On())
         DroneAudio::Tick(deltaSeconds);
-    if (DroneFields::Features::Announcer.On())
-        DroneAudio::TickAnnouncer();
+    if (DroneFields::Features::BodyEars.On())
+        DroneAudio::TickBodyEars();
     if (DroneFields::Features::MiningLaser.On())
         TickDroneLaser(deltaSeconds);
     TickDroneMenuClose();
@@ -137,8 +137,8 @@ static void OnEngineTick(float deltaSeconds)
 // Fires only from the loader's own settings window, for the entries
 // registered in DroneConfig::Config::Initialize. Keybind rebinds and the
 // boolean entries are picked up live wherever they're consulted, except
-// Drone Reveals Map and the two body-area entries, which the tick reads from
-// a cache set here. This fires
+// Drone Reveals Map, the two body-area entries and Hear From Your Body, which
+// the tick reads from a cache set here. This fires
 // before the loader writes the INI, so the cache takes newValue.
 static void OnConfigChanged(const char* section, const char* key, const char* newValue)
 {
@@ -178,6 +178,9 @@ static void OnConfigChanged(const char* section, const char* key, const char* ne
 
     if (strcmp(section, "Drone") == 0 && strcmp(key, "Keep Area Around Body Loaded") == 0)
         SetDroneBodyAnchorEnabled(newValue && (strcmp(newValue, "1") == 0 || _stricmp(newValue, "true") == 0));
+
+    if (strcmp(section, "Drone") == 0 && strcmp(key, "Hear From Your Body In Drone Mode") == 0)
+        DroneAudio::SetBodyEarsEnabled(newValue && (strcmp(newValue, "1") == 0 || _stricmp(newValue, "true") == 0));
 
     if (strcmp(section, "Drone") == 0 && strcmp(key, "Body Area Radius") == 0 && newValue)
         SetDroneBodyAnchorRadiusMeters(static_cast<float>(atof(newValue)));
@@ -231,6 +234,7 @@ extern "C" __declspec(dllexport) bool PluginInit(IPluginSelf* self)
     // Every section is set up, whatever its On() says now: a section can be
     // handed back at any time. Each setup that needs an address checks it, and
     // everything that acts checks On().
+    DroneAudio::SetBodyEarsEnabled(DroneConfig::Config::ReadHearFromBody());
     DroneAudio::Initialize();
     InitGameSessionTracking(self);
     InitDroneLaser(self);
@@ -277,7 +281,7 @@ extern "C" __declspec(dllexport) void PluginShutdown()
     ShutdownDroneEscPause(g_self);
     ShutdownWavePatch();
     DroneAudio::Shutdown();
-    DroneAudio::ShutdownAnnouncer();
+    DroneAudio::ShutdownBodyEars();
     ShutdownDroneMapFollow(g_self);
     ShutdownDroneMapMarker(g_self);
     ShutdownDroneSpeedometer(g_self);
@@ -303,7 +307,7 @@ extern "C" __declspec(dllexport) void PluginShutdown()
     }
 
     s_limitsApplied = false;
-    s_wasOnAudio = s_wasOnAnnouncer = s_wasOnLaser = s_wasOnMapMarker = true;
+    s_wasOnAudio = s_wasOnBodyEars = s_wasOnLaser = s_wasOnMapMarker = true;
     s_wasOnMapFollow = s_wasOnSpeedometer = true;
     s_wasOnBodyArea = true;
 }

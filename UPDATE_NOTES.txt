@@ -1,2 +1,2 @@
-- Version map: now gets its game data from the version object map (version map), so it keeps working after a game update. If an update moves something, most features turn off alone until the version map is updated, and ModLoader.log says what. Only if it moves the drone, the pilot's status or the player controller does the whole plugin stay off.
+- In the drone you now hear from where your character stands, so rupture warnings, the system voice and your base are heard. Sounds around the drone, its own hum and laser included, go quiet as it flies away. New option Hear From Your Body In Drone Mode (on by default). Replaces the earlier system voice change.
 - Needs Mod Loader 1.23.0 or newer
